@@ -6,14 +6,14 @@ import {
   TransformControls,
   useGLTF,
   useTexture,
+  Html,
 } from "@react-three/drei"
 import { useRef, useState, useMemo } from "react"
 import * as THREE from "three"
-import {BACKEND_DATA} from "@/server/backend"
+import { BACKEND_DATA } from "@/server/backend"
 import RoomShell from "@/components/room.Shell"
 
 const snap = (v: number, step: number) => Math.round(v / step) * step
-
 
 export default function Page() {
   return (
@@ -27,29 +27,25 @@ export default function Page() {
 
 function R3FScene() {
   const { room, boxes } = BACKEND_DATA
-
   const HALF = room.size / 2
-  const COUNT = room.size / room.step
 
   return (
     <Canvas camera={{ position: [8, 8, 8], fov: 50 }}>
-      
-     {/* Light */}
       <ambientLight intensity={0.6} />
       <directionalLight position={[5, 10, 5]} />
-      
-     {/* Walls,Floor,Ceiling */}
+
       <RoomShell />
-      
+
       {boxes.map((b) => (
-        <BoxMesh key={b.id} data={b} room={room} HALF={HALF} COUNT={COUNT} />
+        <BoxMesh key={b.id} data={b} room={room} HALF={HALF} />
       ))}
-      {/* Camera */}
+
       <OrbitControls makeDefault />
     </Canvas>
   )
 }
 
+/* ================= BOX ================= */
 
 function BoxMesh({ data, room, HALF }: any) {
   const ref = useRef<THREE.Group>(null!)
@@ -57,13 +53,14 @@ function BoxMesh({ data, room, HALF }: any) {
   const texture = useTexture(data.texture) as THREE.Texture
 
   const [selected, setSelected] = useState(false)
+  const [mode, setMode] = useState<"translate" | "rotate" | "scale">("translate")
   const [pos, setPos] = useState<[number, number, number]>([
     data.x,
     data.y,
     data.z,
   ])
 
-  // APPLY TEXTURE
+  /* ---------- MATERIAL ---------- */
   useMemo(() => {
     texture.colorSpace = THREE.SRGBColorSpace
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping
@@ -80,8 +77,8 @@ function BoxMesh({ data, room, HALF }: any) {
     })
   }, [gltf, texture])
 
-  // AUTO SCALE
-  const scale = useMemo<[number, number, number]>(() => {
+  /* ---------- AUTO SCALE ---------- */
+  const baseScale = useMemo<[number, number, number]>(() => {
     const box = new THREE.Box3().setFromObject(gltf.scene)
     const size = new THREE.Vector3()
     box.getSize(size)
@@ -93,35 +90,71 @@ function BoxMesh({ data, room, HALF }: any) {
     ]
   }, [gltf, data])
 
+  /* ---------- TRANSFORM LOGIC ---------- */
   const onObjectChange = () => {
-    const p = ref.current.position
+    const obj = ref.current
 
-    let x = snap(p.x, room.step)
-    let y = snap(p.y, room.step)
-    let z = snap(p.z, room.step)
+    if (mode === "translate") {
+      const p = obj.position
 
-    x = Math.max(-HALF + 0.5, Math.min(HALF - 0.5, x))
-    z = Math.max(-HALF + 0.5, Math.min(HALF - 0.5, z))
-    y = Math.max(0.5, Math.min(room.height - 0.5, y))
+      let x = snap(p.x, room.step)
+      let y = snap(p.y, room.step)
+      let z = snap(p.z, room.step)
 
-    p.set(x, y, z)
-    setPos([x, y, z])
+      x = Math.max(-HALF + 0.5, Math.min(HALF - 0.5, x))
+      z = Math.max(-HALF + 0.5, Math.min(HALF - 0.5, z))
+      y = Math.max(0.5, Math.min(room.height - 0.5, y))
+
+      p.set(x, y, z)
+      setPos([x, y, z])
+    }
+
+    if (mode === "scale") {
+      const s = obj.scale
+
+      const w = snap(s.x * data.width, room.step)
+      const h = snap(s.y * data.height, room.step)
+      const d = snap(s.z * data.depth, room.step)
+
+      obj.scale.set(
+        w / data.width,
+        h / data.height,
+        d / data.depth
+      )
+    }
+
+    if (mode === "rotate") {
+      obj.rotation.x = snap(obj.rotation.x, Math.PI / 12)
+      obj.rotation.y = snap(obj.rotation.y, Math.PI / 12)
+      obj.rotation.z = snap(obj.rotation.z, Math.PI / 12)
+    }
   }
 
   return (
     <>
       {selected && (
-        <TransformControls
-          object={ref.current}
-          mode="translate"
-          onObjectChange={onObjectChange}
-        />
+        <>
+          <TransformControls
+            object={ref.current}
+            mode={mode}
+            onObjectChange={onObjectChange}
+          />
+
+          {/* ICONS */}
+          <Html position={[0, 1.6, 0]} center>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button onClick={() => setMode("translate")}>⬍</button>
+              <button onClick={() => setMode("rotate")}>⟳</button>
+              <button onClick={() => setMode("scale")}>⬚</button>
+            </div>
+          </Html>
+        </>
       )}
 
       <group
         ref={ref}
         position={pos}
-        scale={scale}
+        scale={baseScale}
         onPointerDown={(e) => {
           e.stopPropagation()
           setSelected(true)
