@@ -16,21 +16,12 @@ import RoomShell from "@/components/room.Shell"
 const snap = (v: number, step: number) => Math.round(v / step) * step
 
 export default function Page() {
-  return (
-    <div style={{ width: "100vw", height: "100vh", background: "#111" }}>
-      <R3FScene />
-    </div>
-  )
-}
-
-/* ================= SCENE ================= */
-
-function R3FScene() {
-  const { room, boxes } = BACKEND_DATA
+   const { room, boxes } = BACKEND_DATA
   const HALF = room.size / 2
 
   return (
-    <Canvas camera={{ position: [8, 8, 8], fov: 50 }}>
+    <div style={{ width: "100vw", height: "100vh", background: "#111" }}>
+          <Canvas camera={{ position: [8, 8, 8], fov: 50 }}>
       <ambientLight intensity={0.6} />
       <directionalLight position={[5, 10, 5]} />
 
@@ -42,10 +33,10 @@ function R3FScene() {
 
       <OrbitControls makeDefault />
     </Canvas>
+    </div>
   )
 }
 
-/* ================= BOX ================= */
 
 function BoxMesh({ data, room, HALF }: any) {
   const ref = useRef<THREE.Group>(null!)
