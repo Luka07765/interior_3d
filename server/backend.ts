@@ -22,5 +22,6 @@ export const BACKEND_DATA = {
       model: "/models/table.glb",
       texture: "/textures/wood.png",
     },
+    
   ],
 }

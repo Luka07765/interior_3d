@@ -3,7 +3,6 @@
 import { Canvas } from "@react-three/fiber"
 import {
   OrbitControls,
-  Grid,
   TransformControls,
   useGLTF,
   useTexture,
@@ -52,7 +51,7 @@ function R3FScene() {
 }
 
 
-function BoxMesh({ data, room, HALF, COUNT }: any) {
+function BoxMesh({ data, room, HALF }: any) {
   const ref = useRef<THREE.Group>(null!)
   const gltf = useGLTF(data.model) as any
   const texture = useTexture(data.texture) as THREE.Texture
